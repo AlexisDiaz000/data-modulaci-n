@@ -1,0 +1,102 @@
+# Manual de operación
+
+## Encender
+
+1. Abre PowerShell en la carpeta `BOT-REENVIO`.
+2. Ejecuta `npm start`.
+3. Espera `WhatsApp conectado`.
+4. Abre `http://127.0.0.1:3780`.
+5. Deja abiertas la terminal y la ventana de WhatsApp que controla el bot.
+
+No ejecutes una segunda copia.
+
+## Apagar
+
+1. En la terminal del bot presiona `Ctrl + C`.
+2. Espera `Registro cerrado sin dejar la sesión abierta`.
+3. Después puedes cerrar la terminal.
+
+No cierres primero Chrome ni termines Node desde el Administrador de tareas salvo que el programa esté bloqueado.
+
+## Recolectar días faltantes
+
+La pantalla indica la última fecha archivada.
+
+1. Confirma **Conectado**.
+2. Pulsa **Recolectar lo que falta**.
+3. Espera el mensaje final.
+4. Comprueba el mes actual y las filas nuevas.
+
+La operación lee desde la última fecha guardada hasta hoy. Los `message_id` evitan duplicados.
+
+## Reiniciar WhatsApp
+
+Usa **Ajustes → Reiniciar WhatsApp** una sola vez. Mientras el estado diga iniciando, autenticando o reconectando, el botón permanece deshabilitado.
+
+El reinicio se bloquea si hay una recolección en curso.
+
+## Liberar una sesión trabada
+
+Síntomas:
+
+- “The browser is already running”.
+- Chrome quedó abierto sin que el registro responda.
+- El puerto 3780 pertenece a una copia anterior del bot.
+
+Procedimiento:
+
+1. Cierra las demás terminales que hayas abierto para el bot.
+2. Ejecuta `liberar-sesion.bat`.
+3. Confirma que diga que no borró el login ni los datos.
+4. Ejecuta `npm start` una sola vez.
+
+El script:
+
+- detiene el Node que escucha en `127.0.0.1:3780`;
+- cierra únicamente Chrome que usa `sesion/session`;
+- elimina archivos temporales de bloqueo después de verificar que Chrome cerró.
+
+## Vincular otro número
+
+Haz antes una copia de `sesion/`.
+
+1. Apaga el bot.
+2. Borra `sesion/session` solo si realmente vas a cambiar el número.
+3. Ejecuta `npm start`.
+4. Escanea el QR desde WhatsApp → Dispositivos vinculados.
+
+No borres `data/` ni `archivo-modulaciones/`.
+
+## Problemas frecuentes
+
+### Conectando durante varios minutos
+
+- Abre `https://web.whatsapp.com` en el navegador normal.
+- Comprueba la red.
+- Usa Reiniciar una vez.
+- Si persiste, apaga y ejecuta `liberar-sesion.bat`.
+
+### Error de sesión
+
+Lee el mensaje de recuperación en la pantalla. No pulses Reiniciar repetidamente: las solicitudes simultáneas ya se agrupan, pero no aceleran la conexión.
+
+### La IA no revisa
+
+La captura de WhatsApp continúa aunque el modelo gratuito esté ocupado. La fila queda en **Sin revisar** y puede organizarse después.
+
+### No aparecen mensajes nuevos
+
+- Confirma el grupo principal en Ajustes.
+- Confirma que el mensaje contiene una palabra configurada.
+- Usa **Recolectar lo que falta**.
+
+## Respaldo
+
+Con el bot apagado, respalda:
+
+- `.env`
+- `sesion/`
+- `data/`
+- `archivo-modulaciones/`
+
+`node_modules/` no necesita respaldo; se reconstruye con `npm install`.

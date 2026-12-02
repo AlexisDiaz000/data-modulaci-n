@@ -1,0 +1,7 @@
+node_modules/
+.wwebjs_cache/
+.env
+sesion/
+data/
+archivo-modulaciones/
+exports/

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registro de modulaciones</title>
+    <link rel="stylesheet" href="/styles.css?v=8">
+</head>
+<body>
+    <header class="barra">
+        <h1>Registro de modulaciones</h1>
+        <div class="barra-acciones">
+            <span id="estado-wa" class="pastilla">Conectando…</span>
+            <button type="button" id="btn-ajustes" class="secundario">Ajustes</button>
+        </div>
+    </header>
+
+    <section id="alerta" class="alerta" hidden></section>
+
+    <section id="ayuda-conexion" class="panel-qr">
+        <div>
+            <h2>El QR sale en esta pantalla</h2>
+            <p>En el celular abre WhatsApp → Ajustes → Dispositivos vinculados → Vincular un dispositivo. Apunta la cámara a esta computadora.</p>
+            <p>Al iniciar se abre una ventana de Chrome con WhatsApp. No la cierres: puedes minimizarla. El QR de esta página y el de esa ventana son el mismo.</p>
+        </div>
+    </section>
+
+    <section id="panel-qr" class="panel-qr" hidden>
+        <div>
+            <h2>Vincula WhatsApp</h2>
+            <p>En el celular: Ajustes → Dispositivos vinculados → Vincular un dispositivo. Escanea este código.</p>
+        </div>
+        <img id="qr" alt="Código QR de WhatsApp" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+    </section>
+
+    <section class="cobertura" aria-labelledby="texto-cobertura">
+        <div>
+            <h2 id="texto-cobertura">Revisando hasta dónde llega el archivo.</h2>
+            <p id="detalle-cobertura">Los días que no están guardados se leen del grupo principal.</p>
+            <p id="nota-rescate" class="nota"></p>
+        </div>
+        <button type="button" id="btn-recolectar">Recolectar lo que falta</button>
+    </section>
+
+    <section class="metricas" id="metricas"></section>
+    <div id="meses" class="meses"></div>
+
+    <section class="grupo-herramientas" aria-labelledby="titulo-ver">
+        <h2 id="titulo-ver">Lista</h2>
+        <div class="herramientas">
+            <label>Buscar
+                <input id="buscar" type="search" placeholder="DT, placa, cliente, producto">
+            </label>
+            <label>Estado
+                <select id="filtro-estado">
+                    <option value="">Todos</option>
+                    <option value="pendiente">Pendientes</option>
+                    <option value="confirmada">Confirmadas</option>
+                </select>
+            </label>
+            <label>Revisión IA
+                <select id="filtro-ia">
+                    <option value="">Todas</option>
+                    <option value="sin-revisar">Sin revisar</option>
+                    <option value="revisada">Ya revisadas</option>
+                    <option value="organizada">Organizadas</option>
+                    <option value="revision-manual">Les falta un dato</option>
+                </select>
+            </label>
+        </div>
+        <details class="otras">
+            <summary>Otras acciones</summary>
+            <div class="herramientas">
+                <label>Desde
+                    <input id="desde" type="date">
+                </label>
+                <label>Hasta
+                    <input id="hasta" type="date">
+                </label>
+                <button type="button" id="btn-hoy" class="secundario">Hoy</button>
+                <button type="button" id="btn-reenviar-dia" class="secundario">Cargar y reenviar este rango</button>
+                <button type="button" id="btn-exportar" class="secundario">Exportar ZIP</button>
+                <button type="button" id="btn-rescate" class="secundario">Rescatar historial</button>
+                <button type="button" id="btn-ia-lote" class="secundario">Organizar la siguiente</button>
+            </div>
+            <p class="ayuda">Estas fechas también filtran la lista. Cargar y reenviar lee ese rango, guarda lo que falte y manda al grupo de reportes solo lo que todavía no se ha reenviado. Cada mes de arriba dice cuántas modulaciones hay; al elegirlo, Desde y Hasta quedan en ese mes.</p>
+        </details>
+    </section>
+
+    <main class="trabajo">
+        <div class="tabla-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>DT</th>
+                        <th>Placa</th>
+                        <th>Cliente</th>
+                        <th>Cantidad</th>
+                        <th>Novedad</th>
+                        <th>Imagen</th>
+                        <th>Reenvío</th>
+                        <th>IA</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpo"></tbody>
+            </table>
+            <p id="vacio" class="vacio" hidden>Todavía no hay modulaciones en este rango. Cuando llegue una al grupo principal, aparecerá aquí.</p>
+        </div>
+
+        <aside id="detalle" class="detalle">
+            <p class="vacio">Elige un registro para revisar la imagen y corregir los campos.</p>
+        </aside>
+    </main>
+
+    <dialog id="ajustes">
+        <form id="form-ajustes">
+            <header>
+                <h2>Ajustes</h2>
+                <button type="button" id="cerrar-ajustes" class="secundario">Cerrar</button>
+            </header>
+            <p id="nota-ia" class="nota"></p>
+            <label>Grupo principal (de aquí se archiva)
+                <select id="grupo-origen"></select>
+            </label>
+            <label>Grupo de reportes (reenvío)
+                <select id="grupo-destino"></select>
+            </label>
+            <label>Palabras que identifican una modulación
+                <input id="palabras" type="text">
+            </label>
+            <label class="check"><input id="reenvio" type="checkbox"> Reenviar al grupo de reportes (solo si la imagen se descargó)</label>
+            <label class="check"><input id="ia-auto" type="checkbox"> Si falta un campo, pedir a la IA que lo complete en los mensajes nuevos</label>
+            <label class="check"><input id="capturar-todo" type="checkbox"> Archivar también los mensajes del grupo que no son evidencia (saludos, respuestas cortas)</label>
+            <label>Días de historial a rescatar
+                <input id="dias" type="number" min="1" max="180" value="90">
+            </label>
+            <div class="fila-botones">
+                <button type="submit">Guardar ajustes</button>
+                <button type="button" id="btn-grupos" class="secundario">Recargar grupos</button>
+                <button type="button" id="btn-aviso" class="secundario">Publicar aviso en el grupo</button>
+                <button type="button" id="btn-reiniciar" class="secundario">Reiniciar WhatsApp</button>
+            </div>
+            <p class="ayuda">La clave de OpenRouter va en el archivo <code>.env</code>, en <code>OPENROUTER_API_KEY</code>. El modelo es <code>google/gemma-4-31b-it:free</code>. Organizar la siguiente recorre el histórico de la más antigua a la más reciente, una por una, y no repite las que ya revisó. Si el modelo gratis está ocupado, el registro se queda sin revisar.</p>
+        </form>
+    </dialog>
+
+    <script src="/app.js?v=16"></script>
+</body>
+</html>
