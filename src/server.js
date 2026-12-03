@@ -6,6 +6,7 @@ const db = require('./db');
 const { revisarModulacion, estadoClave } = require('./ai');
 const { exportarZip } = require('./excel');
 const whatsapp = require('./whatsapp');
+const cloudSync = require('./supabase');
 
 const PORT = Number(process.env.PORT) || 3780;
 const app = express();
@@ -61,7 +62,8 @@ app.get('/api/status', (req, res) => {
     res.json({
         whatsapp: whatsapp.getEstado(),
         resumen: db.resumen(),
-        ia: estadoClave()
+        ia: estadoClave(),
+        supabase: cloudSync.estado()
     });
 });
 
@@ -260,6 +262,19 @@ app.post('/api/recoleccion', (req, res) => {
         .catch((error) => res.status(400).json({ error: error.message }));
 });
 
+app.post('/api/supabase/sincronizar', async (req, res) => {
+    try {
+        const resumen = await cloudSync.ejecutar({
+            limite: 100,
+            hastaVaciar: Boolean(req.body?.hastaVaciar),
+            origen: 'interfaz-local'
+        });
+        res.json(resumen);
+    } catch (error) {
+        res.status(503).json({ error: error.message });
+    }
+});
+
 app.post('/api/reenvio/dia', (req, res) => {
     whatsapp.reenviarDia(req.body?.desde, req.body?.hasta)
         .then((jornada) => res.json(jornada))
@@ -329,6 +344,9 @@ async function apagar(signal) {
         await whatsapp.detener().catch((error) => {
             console.error(`No se pudo cerrar WhatsApp limpiamente: ${error.message}`);
         });
+        await cloudSync.detener().catch((error) => {
+            console.error(`No se pudo cerrar la sincronización limpiamente: ${error.message}`);
+        });
         await cerrarServidor();
         clearTimeout(force);
         console.log('Registro cerrado sin dejar la sesión abierta.');
@@ -339,6 +357,10 @@ async function apagar(signal) {
 async function main() {
     require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
     await db.abrir();
+    const estadoSupabase = cloudSync.iniciar();
+    console.log(estadoSupabase.habilitada
+        ? 'Supabase conectado: la cola se sincroniza sin bloquear WhatsApp.'
+        : `Supabase pendiente: ${estadoSupabase.razon}`);
     await new Promise((resolve, reject) => {
         httpServer = app.listen(PORT, '127.0.0.1', () => {
             console.log(`Registro de modulaciones: http://127.0.0.1:${PORT}`);

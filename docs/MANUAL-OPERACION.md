@@ -100,3 +100,44 @@ Con el bot apagado, respalda:
 - `archivo-modulaciones/`
 
 `node_modules/` no necesita respaldo; se reconstruye con `npm install`.
+
+## Sincronización con Supabase
+
+La pantalla muestra **En nube** y **Por subir**. El bot intenta enviar la cola
+al guardar, al editar y cada minuto. Si Supabase o internet fallan, la fila
+permanece local y WhatsApp sigue funcionando.
+
+Para configurar una computadora:
+
+1. Copia `.env.example` como `.env` si todavía no existe.
+2. Completa `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y
+   `SUPABASE_SECRET_KEY`.
+3. La clave secreta se obtiene en Supabase y no debe copiarse a documentación,
+   capturas, GitHub ni Netlify.
+4. Reinicia el bot.
+
+Operaciones:
+
+```powershell
+# Ver la cola sin enviar nada
+npm run supabase:dry-run
+
+# Enviar registros pendientes y evidencias
+npm run supabase:sync
+
+# Comparar cola, registros remotos y archivos
+npm run supabase:validate
+```
+
+También se puede usar **Otras acciones → Sincronizar nube**. Un error no requiere
+recolectar WhatsApp otra vez: corrige la red o credencial y vuelve a sincronizar.
+
+Estados:
+
+- `pendiente`: espera el primer envío o una edición reciente;
+- `sincronizando`: envío en curso;
+- `sincronizado`: Supabase confirmó el upsert;
+- `error`: se conserva localmente y se reintentará.
+
+No borres `data/modulaciones.sqlite` después de sincronizar: sigue siendo la cola
+y el respaldo operativo local.

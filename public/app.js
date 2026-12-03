@@ -150,12 +150,19 @@ function pintarEstado(whatsapp) {
     }
 }
 
-function pintarMetricas(resumen, ia) {
+function pintarMetricas(resumen, ia, supabase) {
+    const estadosNube = supabase?.cola?.porEstado || {};
+    const enNube = Number(estadosNube.sincronizado || 0);
+    const porSubir = Object.entries(estadosNube)
+        .filter(([estado]) => estado !== 'sincronizado')
+        .reduce((total, [, cantidad]) => total + Number(cantidad || 0), 0);
     const datos = [
         ['Registros', resumen.total],
         ['Pendientes', resumen.pendientes],
         ['IA revisó', resumen.iaRevisadas ?? 0],
         ['Sin revisar', resumen.iaSinRevisar ?? 0],
+        ['En nube', enNube],
+        ['Por subir', porSubir],
         ['Sin imagen', resumen.sinImagen],
         ['Sin DT', resumen.sinDt]
     ];
@@ -174,6 +181,14 @@ function pintarMetricas(resumen, ia) {
         ? `IA lista con ${ia.modelo}. Organizar la siguiente toma la más antigua que aún no se ha revisado.`
         : 'Sin clave de OpenRouter. Los campos se ordenan con reglas. Cuando tengas la clave, pégala en .env.';
     texto($('nota-ia'), nota);
+    const botonNube = $('btn-supabase');
+    if (botonNube) {
+        botonNube.disabled = !supabase?.habilitada || Boolean(supabase?.sincronizando);
+        botonNube.textContent = supabase?.sincronizando ? 'Sincronizando…' : 'Sincronizar nube';
+        botonNube.title = supabase?.habilitada
+            ? `${porSubir} registro(s) esperan sincronización.`
+            : (supabase?.razon || 'Supabase aún no está configurado.');
+    }
 }
 
 function pintarCobertura(resumen, whatsapp) {
@@ -727,7 +742,7 @@ async function recargarGrupos() {
 async function refrescar() {
     const status = await api('/api/status');
     pintarEstado(status.whatsapp);
-    pintarMetricas(status.resumen, status.ia);
+    pintarMetricas(status.resumen, status.ia, status.supabase);
     pintarCobertura(status.resumen, status.whatsapp);
     pintarMeses(status.resumen?.porMes, status.whatsapp.hoy);
     await cargarLista();
@@ -828,6 +843,28 @@ $('btn-ia-lote').addEventListener('click', async () => {
         texto(notaRescate, error.message);
     } finally {
         $('btn-ia-lote').disabled = false;
+    }
+});
+
+$('btn-supabase').addEventListener('click', async () => {
+    $('btn-supabase').disabled = true;
+    $('btn-supabase').textContent = 'Sincronizando…';
+    try {
+        const resultado = await api('/api/supabase/sincronizar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ hastaVaciar: false })
+        });
+        texto(
+            notaRescate,
+            `Nube actualizada: ${resultado.exitosos || 0} enviados, ${resultado.fallidos || 0} fallidos.`
+        );
+        await refrescar();
+    } catch (error) {
+        mostrarAlerta(error.message);
+    } finally {
+        $('btn-supabase').disabled = false;
+        $('btn-supabase').textContent = 'Sincronizar nube';
     }
 });
 

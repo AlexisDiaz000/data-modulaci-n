@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { EventEmitter } = require('events');
 const config = require('./config');
 const { limpiarTexto, tienePalabraActivacion, parsearModulacion, normalizarPlaca } = require('./parser');
 
@@ -8,6 +9,7 @@ const CARPETA_EVIDENCIAS = path.join(__dirname, '..', 'archivo-modulaciones');
 
 let db = null;
 let SQL = null;
+const cambios = new EventEmitter();
 
 function persistir() {
     if (!db) return;
@@ -52,7 +54,18 @@ async function abrir() {
             reenvio_estado TEXT DEFAULT 'apagado',
             ia_nota TEXT DEFAULT '',
             ia_estado TEXT DEFAULT '',
-            creado_en TEXT
+            creado_en TEXT,
+            sync_estado TEXT DEFAULT 'pendiente',
+            sync_error TEXT DEFAULT '',
+            sync_intentos INTEGER DEFAULT 0,
+            sync_ultimo_intento TEXT,
+            sync_sincronizado_en TEXT,
+            evidencia_remota TEXT,
+            evidencia_hash TEXT,
+            evidencia_bytes_original INTEGER,
+            evidencia_bytes_comprimida INTEGER,
+            evidencia_mime_remota TEXT,
+            sync_version INTEGER DEFAULT 1
         )
     `);
     const columnas = filas('PRAGMA table_info(modulaciones)').map((columna) => columna.name);
@@ -62,7 +75,37 @@ async function abrir() {
     if (!columnas.includes('cliente')) {
         db.run("ALTER TABLE modulaciones ADD COLUMN cliente TEXT DEFAULT ''");
     }
+    const columnasSync = {
+        sync_estado: "TEXT DEFAULT 'pendiente'",
+        sync_error: "TEXT DEFAULT ''",
+        sync_intentos: 'INTEGER DEFAULT 0',
+        sync_ultimo_intento: 'TEXT',
+        sync_sincronizado_en: 'TEXT',
+        evidencia_remota: 'TEXT',
+        evidencia_hash: 'TEXT',
+        evidencia_bytes_original: 'INTEGER',
+        evidencia_bytes_comprimida: 'INTEGER',
+        evidencia_mime_remota: 'TEXT',
+        sync_version: 'INTEGER DEFAULT 0'
+    };
+    for (const [nombre, definicion] of Object.entries(columnasSync)) {
+        if (!columnas.includes(nombre)) {
+            db.run(`ALTER TABLE modulaciones ADD COLUMN ${nombre} ${definicion}`);
+        }
+    }
+    db.run(`
+        CREATE TABLE IF NOT EXISTS sync_eliminaciones (
+            message_id TEXT PRIMARY KEY,
+            evidencia_remota TEXT,
+            creado_en TEXT NOT NULL,
+            intentos INTEGER DEFAULT 0,
+            ultimo_intento TEXT,
+            error TEXT DEFAULT ''
+        )
+    `);
+    db.run("UPDATE modulaciones SET sync_estado = 'pendiente' WHERE sync_estado = 'sincronizando'");
     limpiarTextosGuardados();
+    persistir();
     return db;
 }
 
@@ -74,12 +117,13 @@ function dentroDeEvidencias(ruta) {
 
 function limpiarTextosGuardados() {
     const palabras = config.leer().palabrasClave;
-    const actuales = filas('SELECT id, texto_completo, dt, placa, cliente, novedad, cantidad, ruta_imagen, completo, ia_estado FROM modulaciones');
+    const actuales = filas('SELECT id, message_id, texto_completo, dt, placa, cliente, novedad, cantidad, ruta_imagen, completo, ia_estado, evidencia_remota FROM modulaciones');
     const rutasConservadas = new Set();
     let cambios = 0;
     for (const fila of actuales) {
         const texto = limpiarTexto(fila.texto_completo);
         if (!tienePalabraActivacion(texto, palabras)) {
+            encolarEliminacion(fila);
             db.run('DELETE FROM modulaciones WHERE id = ?', [fila.id]);
             cambios += 1;
             continue;
@@ -182,6 +226,7 @@ function insertar(row) {
     );
     const id = filas('SELECT last_insert_rowid() AS id')[0].id;
     persistir();
+    cambios.emit('pendiente', { tipo: 'upsert', id });
     return obtener(id);
 }
 
@@ -192,8 +237,10 @@ function obtener(id) {
 function eliminar(id) {
     const actual = obtener(id);
     if (!actual) return null;
+    encolarEliminacion(actual);
     db.run('DELETE FROM modulaciones WHERE id = ?', [id]);
     persistir();
+    cambios.emit('pendiente', { tipo: 'delete', messageId: actual.message_id });
     return actual;
 }
 
@@ -210,10 +257,143 @@ function actualizar(id, campos) {
         }
     }
     if (!sets.length) return actual;
+    sets.push(
+        "sync_estado = 'pendiente'",
+        "sync_error = ''",
+        'sync_version = COALESCE(sync_version, 0) + 1'
+    );
     valores.push(id);
     db.run(`UPDATE modulaciones SET ${sets.join(', ')} WHERE id = ?`, valores);
     persistir();
+    cambios.emit('pendiente', { tipo: 'upsert', id });
     return obtener(id);
+}
+
+function encolarEliminacion(fila) {
+    if (!fila?.message_id) return;
+    db.run(
+        `INSERT INTO sync_eliminaciones (message_id, evidencia_remota, creado_en, intentos, error)
+         VALUES (?, ?, ?, 0, '')
+         ON CONFLICT(message_id) DO UPDATE SET
+            evidencia_remota = excluded.evidencia_remota,
+            creado_en = excluded.creado_en,
+            error = ''`,
+        [fila.message_id, fila.evidencia_remota || null, new Date().toISOString()]
+    );
+}
+
+function listarPendientesSincronizacion(limite = 50) {
+    return filas(
+        `SELECT * FROM modulaciones
+         WHERE sync_estado IS NULL OR sync_estado != 'sincronizado'
+         ORDER BY COALESCE(sync_ultimo_intento, creado_en, '') ASC, id ASC
+         LIMIT ?`,
+        [Math.min(500, Math.max(1, Number(limite) || 50))]
+    );
+}
+
+function marcarIntentoSincronizacion(id) {
+    db.run(
+        `UPDATE modulaciones
+         SET sync_estado = 'sincronizando',
+             sync_intentos = COALESCE(sync_intentos, 0) + 1,
+             sync_ultimo_intento = ?,
+             sync_error = ''
+         WHERE id = ?`,
+        [new Date().toISOString(), id]
+    );
+    persistir();
+}
+
+function marcarErrorSincronizacion(id, error, version) {
+    db.run(
+        `UPDATE modulaciones
+         SET sync_estado = 'error', sync_error = ?
+         WHERE id = ? AND COALESCE(sync_version, 0) = ?`,
+        [String(error || 'Error desconocido').slice(0, 1000), id, Number(version) || 0]
+    );
+    persistir();
+}
+
+function marcarSincronizada(id, evidencia = {}, version = 0) {
+    const ahora = new Date().toISOString();
+    db.run(
+        `UPDATE modulaciones
+         SET sync_estado = 'sincronizado',
+             sync_error = '',
+             sync_sincronizado_en = ?,
+             evidencia_remota = ?,
+             evidencia_hash = ?,
+             evidencia_bytes_original = ?,
+             evidencia_bytes_comprimida = ?,
+             evidencia_mime_remota = ?
+         WHERE id = ? AND COALESCE(sync_version, 0) = ?`,
+        [
+            ahora,
+            evidencia.ruta || null,
+            evidencia.hash || null,
+            evidencia.bytesOriginales ?? null,
+            evidencia.bytesComprimidos ?? null,
+            evidencia.mime || null,
+            id,
+            Number(version) || 0
+        ]
+    );
+    persistir();
+    return obtener(id);
+}
+
+function listarEliminacionesPendientes(limite = 50) {
+    return filas(
+        `SELECT * FROM sync_eliminaciones
+         ORDER BY COALESCE(ultimo_intento, creado_en) ASC
+         LIMIT ?`,
+        [Math.min(500, Math.max(1, Number(limite) || 50))]
+    );
+}
+
+function marcarIntentoEliminacion(messageId, error = null) {
+    db.run(
+        `UPDATE sync_eliminaciones
+         SET intentos = COALESCE(intentos, 0) + 1,
+             ultimo_intento = ?,
+             error = ?
+         WHERE message_id = ?`,
+        [new Date().toISOString(), error ? String(error).slice(0, 1000) : '', messageId]
+    );
+    persistir();
+}
+
+function completarEliminacion(messageId) {
+    db.run('DELETE FROM sync_eliminaciones WHERE message_id = ?', [messageId]);
+    persistir();
+}
+
+function prepararBackfill() {
+    db.run(
+        `UPDATE modulaciones
+         SET sync_estado = 'pendiente', sync_error = ''
+         WHERE sync_estado IS NULL OR sync_estado != 'sincronizado'`
+    );
+    persistir();
+}
+
+function resumenSincronizacion() {
+    const porEstado = filas(`
+        SELECT COALESCE(sync_estado, 'pendiente') AS estado, COUNT(*) AS n
+        FROM modulaciones
+        GROUP BY COALESCE(sync_estado, 'pendiente')
+    `);
+    const eliminaciones = filas('SELECT COUNT(*) AS n FROM sync_eliminaciones')[0].n;
+    return {
+        porEstado: Object.fromEntries(porEstado.map((fila) => [fila.estado, fila.n])),
+        eliminacionesPendientes: eliminaciones
+    };
+}
+
+function onCambio(listener) {
+    cambios.on('pendiente', listener);
+    return () => cambios.off('pendiente', listener);
 }
 
 function listar({ q = '', estado = '', ia = '', desde = '', hasta = '', limite = 500 } = {}) {
@@ -358,5 +538,15 @@ module.exports = {
     siguienteSinRevisar,
     contarSinRevisar,
     incompletas,
+    listarPendientesSincronizacion,
+    marcarIntentoSincronizacion,
+    marcarErrorSincronizacion,
+    marcarSincronizada,
+    listarEliminacionesPendientes,
+    marcarIntentoEliminacion,
+    completarEliminacion,
+    prepararBackfill,
+    resumenSincronizacion,
+    onCambio,
     CARPETA_EVIDENCIAS
 };

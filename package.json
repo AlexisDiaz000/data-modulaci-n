@@ -4,20 +4,30 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test src"
+    "test": "node --test src",
+    "supabase:configure": "node scripts/configure-supabase.js",
+    "supabase:sync": "node scripts/supabase-sync.js",
+    "supabase:validate": "node scripts/supabase-sync.js --validate",
+    "supabase:dry-run": "node scripts/supabase-sync.js --dry-run"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "Registro local de modulaciones y reenvío de WhatsApp",
   "dependencies": {
+    "@supabase/supabase-js": "^2.109.0",
     "dotenv": "^16.4.7",
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "jszip": "^3.10.1",
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.6",
     "sql.js": "^1.12.0",
-    "whatsapp-web.js": "1.34.8"
+    "whatsapp-web.js": "1.34.8",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
   }
 }

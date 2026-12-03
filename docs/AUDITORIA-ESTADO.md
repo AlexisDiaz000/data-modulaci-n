@@ -53,13 +53,25 @@ Después de `npm audit fix` sin `--force`:
 
 No se ejecutó `npm audit fix --force` porque pretende cambiar `whatsapp-web.js` y ExcelJS a versiones que pueden romper conexión y exportación. Deben revisarse cuando exista una actualización compatible probada.
 
+## Consolidación en Supabase
+
+Fecha de carga inicial: 3 de diciembre de 2026.
+
+- 128 registros locales sincronizados y 128 registros remotos.
+- 26 evidencias comprimidas a WebP y subidas al bucket privado.
+- Tamaño original: 9.101.635 bytes. Tamaño comprimido: 3.749.942 bytes.
+- Fallos de la carga: 0.
+- Una visita anónima recibe HTTP 401.
+- Las 11 pruebas automáticas pasaron.
+
 ## Tareas pendientes
 
-1. Evaluar una versión futura de `whatsapp-web.js` que actualice Puppeteer sin regresiones.
-2. Evaluar reemplazo o actualización mayor de ExcelJS para corregir su dependencia de `uuid`.
-3. Ejecutar una prueba mensual de recuperación: apagar, liberar, iniciar y recolectar.
-4. Añadir respaldo automático de `data/` y `archivo-modulaciones/`.
-5. Considerar migrar desde automatización de WhatsApp Web a una API oficial si el proceso se vuelve crítico para la operación.
+1. Crear la página de consulta en Netlify, solo para usuarios autenticados.
+2. Evaluar una versión futura de `whatsapp-web.js` que actualice Puppeteer sin regresiones.
+3. Evaluar reemplazo o actualización mayor de ExcelJS para corregir su dependencia de `uuid`.
+4. Ejecutar una prueba mensual de recuperación: apagar, liberar, iniciar y recolectar.
+5. Añadir respaldo automático de `data/` y `archivo-modulaciones/`.
+6. Considerar migrar desde automatización de WhatsApp Web a una API oficial si el proceso se vuelve crítico para la operación.
 
 ## Limitaciones conocidas
 
