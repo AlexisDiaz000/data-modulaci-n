@@ -1,0 +1,16 @@
+{
+  "name": "consulta-modulaciones",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.109.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.1"
+  }
+}

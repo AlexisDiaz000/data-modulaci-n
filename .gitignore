@@ -1,4 +1,6 @@
 node_modules/
+dist/
+.vercel/
 .wwebjs_cache/
 .env
 sesion/

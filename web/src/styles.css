@@ -1,0 +1,228 @@
+:root {
+    --papel: #f3ecdf;
+    --tinta: #1d1914;
+    --card: #fffdf8;
+    --linea: #e4d8c6;
+    --verde: #1d6844;
+    --verde-suave: #e5f3eb;
+    --ambar: #8a5310;
+    --ambar-suave: #f8ecd8;
+    --rojo: #8b3030;
+    --rojo-suave: #f8e4e1;
+    --suave: #5c5348;
+    --sombra: 0 10px 24px rgba(60, 40, 15, 0.08);
+    color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body { min-height: 100%; }
+
+body {
+    margin: 0;
+    color: var(--tinta);
+    background:
+        radial-gradient(900px 280px at 0% -10%, #fff8ec 0%, transparent 55%),
+        var(--papel);
+    font: 15px/1.45 "Segoe UI", "Source Sans 3", sans-serif;
+}
+
+button, input, select { font: inherit; color: inherit; }
+
+button { cursor: pointer; }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--verde);
+    outline-offset: 2px;
+}
+
+::selection { background: #d7eadf; color: var(--tinta); }
+
+* { scrollbar-color: #c4b39a transparent; }
+
+.pagina {
+    width: min(1180px, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 1.5rem 0 3rem;
+}
+
+.cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+}
+
+.cabecera p,
+.resumen,
+.vacio,
+.ayuda {
+    margin: 0.35rem 0 0;
+    color: var(--suave);
+}
+
+.resumen {
+    font-variant-numeric: tabular-nums;
+    color: var(--tinta);
+}
+
+.meses,
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: end;
+}
+
+.meses { margin: 1rem 0; }
+
+.meses button,
+.filtros button {
+    min-height: 2.4rem;
+    border: 1px solid var(--linea);
+    border-radius: 999px;
+    background: transparent;
+    padding: 0.35rem 0.8rem;
+}
+
+.meses button[aria-pressed="true"] {
+    background: var(--verde);
+    border-color: var(--verde);
+    color: white;
+}
+
+.filtros {
+    margin-bottom: 1rem;
+}
+
+label {
+    display: grid;
+    gap: 0.25rem;
+    color: var(--suave);
+    font-size: 0.85rem;
+}
+
+input, select {
+    min-height: 2.4rem;
+    border: 1px solid var(--linea);
+    border-radius: 0.7rem;
+    background: var(--card);
+    padding: 0.35rem 0.65rem;
+}
+
+input[type="search"] { min-width: min(18rem, 100%); }
+
+.trabajo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.tabla-wrap,
+.detalle {
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: var(--sombra);
+}
+
+.tabla-wrap { overflow: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+th, td {
+    padding: 0.7rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--linea);
+}
+
+td:nth-child(-n+3),
+th:nth-child(-n+3) { white-space: nowrap; }
+
+th {
+    position: sticky;
+    top: 0;
+    background: #fbf7f0;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+tr { cursor: pointer; }
+tr[aria-selected="true"] { background: var(--verde-suave); }
+tr:hover { background: #f7f1e6; }
+tr[aria-selected="true"]:hover { background: var(--verde-suave); }
+
+.etiqueta {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    background: var(--ambar-suave);
+    color: var(--ambar);
+    white-space: nowrap;
+}
+
+.etiqueta.ok { background: var(--verde-suave); color: var(--verde); }
+.etiqueta.mal { background: var(--rojo-suave); color: var(--rojo); }
+
+.detalle {
+    position: sticky;
+    top: 1rem;
+    padding: 1rem;
+}
+
+.detalle h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+}
+
+.detalle dl {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.45rem 0.75rem;
+    margin: 0;
+}
+
+.detalle dt { color: var(--suave); }
+.detalle dd { margin: 0; overflow-wrap: anywhere; }
+
+.detalle img {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    margin-top: 1rem;
+    border-radius: 12px;
+    background: #f7f1e6;
+}
+
+.alerta,
+.vacio {
+    padding: 0.8rem 0;
+}
+
+.alerta { color: var(--rojo); }
+
+@media (max-width: 860px) {
+    .cabecera,
+    .trabajo { display: block; }
+    .detalle { position: static; margin-top: 1rem; }
+    .tabla-wrap { max-height: none; }
+}
