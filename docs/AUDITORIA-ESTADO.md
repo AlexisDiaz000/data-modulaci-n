@@ -66,7 +66,7 @@ Fecha de carga inicial: 3 de diciembre de 2026.
 
 ## Tareas pendientes
 
-1. Mantener pública la consulta de Vercel y privada la clave del recolector.
+1. Mantener pública la consulta de Vercel, limitada la edición a la clave del auditor y privada la clave del recolector.
 2. Evaluar una versión futura de `whatsapp-web.js` que actualice Puppeteer sin regresiones.
 3. Evaluar reemplazo o actualización mayor de ExcelJS para corregir su dependencia de `uuid`.
 4. Ejecutar una prueba mensual de recuperación: apagar, liberar, iniciar y recolectar.

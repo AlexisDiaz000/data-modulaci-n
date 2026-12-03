@@ -4,9 +4,12 @@
 
 La consulta se publica en Vercel y se abre sin iniciar sesión. Quien tenga el
 enlace puede ver fechas, DT, placas, clientes, novedades, estados y evidencias.
-No puede crear, editar ni borrar registros. Esta apertura fue una decisión
-explícita; las tablas internas, los identificadores de WhatsApp y la clave
-secreta siguen fuera del navegador.
+Esa apertura fue una decisión explícita.
+
+Completar vacíos, añadir una modulación o subir una foto exige la clave del
+auditor. Una visita anónima sigue sin poder crear, editar ni borrar. Las tablas
+internas, los identificadores de WhatsApp y la clave secreta del recolector
+siguen fuera del navegador. La clave del auditor no es esa clave secreta.
 
 ## Qué publica la página
 
@@ -24,6 +27,21 @@ VITE_SUPABASE_PUBLISHABLE_KEY=<clave publicable>
 Nunca se configura `SUPABASE_SECRET_KEY`, `service_role` ni una clave
 `sb_secret_...` en Vercel.
 
+## Edición del auditor
+
+Los contadores de registros, pendientes, sin imagen y con vacíos filtran la
+tabla. En el detalle, el auditor corrige fecha, hora, DT, placa, cliente,
+cantidad, novedad, estado, revisión y nota, y puede adjuntar una foto. También
+puede añadir una modulación que el recolector no trajo.
+
+Esas correcciones quedan marcadas. Cuando el computador vuelve a sincronizar
+el mismo mensaje de WhatsApp, conserva los campos que el auditor ya llenó.
+Las modulaciones añadidas a mano no salen del recolector local, así que la
+sincronización no las pisa ni las borra.
+
+La clave de acceso queda solo en el computador, en `web/.auditor-acceso`,
+fuera de Git. El correo de esa cuenta es `auditor@consulta-modulaciones.app`.
+
 ## Despliegue
 
 El proyecto de Vercel usa el equipo `alexisdiaz000s-projects`, el repositorio
@@ -37,6 +55,8 @@ el enlace pide una cuenta de Vercel y deja de ser una consulta directa.
 
 - Una visita anónima lee la vista y abre una evidencia.
 - Una escritura anónima recibe denegación.
+- El auditor, con su clave, puede añadir una modulación, completar campos y subir una foto.
+- Una sincronización posterior del recolector no borra los campos que el auditor ya corrigió.
 - `eventos_auditoria`, `modulacion_revisiones` y `ejecuciones_sincronizacion`
   no se pueden consultar sin la clave secreta.
 - El paquete publicado no contiene la clave secreta.

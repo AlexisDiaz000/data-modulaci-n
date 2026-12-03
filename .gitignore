@@ -3,6 +3,7 @@ dist/
 .vercel/
 .wwebjs_cache/
 .env
+web/.auditor-acceso
 sesion/
 data/
 archivo-modulaciones/

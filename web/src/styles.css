@@ -27,13 +27,16 @@ body {
     font: 15px/1.45 "Segoe UI", "Source Sans 3", sans-serif;
 }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
 
+button:disabled { cursor: wait; opacity: 0.65; }
+
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
     outline: 2px solid var(--verde);
     outline-offset: 2px;
 }
@@ -76,6 +79,49 @@ h1 {
     color: var(--tinta);
 }
 
+.metricas,
+.acceso,
+.ficha-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: end;
+}
+
+.metricas { margin-top: 0.8rem; }
+
+.metricas button,
+.acceso button,
+.ficha-acciones button,
+.primario {
+    min-height: 2.4rem;
+    border: 1px solid var(--linea);
+    border-radius: 999px;
+    background: transparent;
+    padding: 0.35rem 0.8rem;
+}
+
+.metricas button[aria-pressed="true"],
+.primario {
+    background: var(--verde);
+    border-color: var(--verde);
+    color: white;
+}
+
+.acceso input { width: min(16rem, 100%); }
+
+.acceso .alerta { flex-basis: 100%; margin: 0; }
+
+.par {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+}
+
+.ficha { display: grid; gap: 0.75rem; margin-top: 0.85rem; }
+
+.aviso { margin: 0.6rem 0 0; color: var(--verde); }
+
 .meses,
 .filtros {
     display: flex;
@@ -112,12 +158,20 @@ label {
     font-size: 0.85rem;
 }
 
-input, select {
+input, select, textarea {
     min-height: 2.4rem;
     border: 1px solid var(--linea);
     border-radius: 0.7rem;
     background: var(--card);
     padding: 0.35rem 0.65rem;
+}
+
+textarea { min-height: 5.5rem; resize: vertical; }
+
+input[type="file"] {
+    border: 0;
+    background: transparent;
+    padding-left: 0;
 }
 
 input[type="search"] { min-width: min(18rem, 100%); }
@@ -225,4 +279,6 @@ tr[aria-selected="true"]:hover { background: var(--verde-suave); }
     .trabajo { display: block; }
     .detalle { position: static; margin-top: 1rem; }
     .tabla-wrap { max-height: none; }
+    .par { grid-template-columns: 1fr; }
+    .acceso { margin-top: 0.8rem; }
 }
