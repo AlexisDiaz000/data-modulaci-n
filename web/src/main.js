@@ -498,19 +498,22 @@ function pintar() {
     }
 }
 
+function bloque(titulo, contenido) {
+    const details = document.createElement('details');
+    details.className = 'bloque';
+    details.open = window.matchMedia('(min-width: 861px)').matches;
+    const summary = document.createElement('summary');
+    summary.textContent = titulo;
+    details.append(summary, contenido);
+    return details;
+}
+
 function construir() {
-    const pagina = elemento('main', 'pagina');
-    const cabecera = elemento('header', 'cabecera');
-    const titulo = document.createElement('div');
-    titulo.className = 'titulo';
-    titulo.append(
-        marca(),
-        elemento('h1', '', 'Consulta de modulaciones'),
-        elemento('p', '', 'La extracción sigue en el computador. El administrador completa aquí lo que no se recogió.')
-    );
+    const pagina = elemento('main', 'cascaron');
+    const barra = elemento('aside', 'barra');
+    barra.setAttribute('aria-label', 'Navegación del archivo');
     const acciones = elemento('div', 'acceso');
     acciones.id = 'acciones';
-    cabecera.append(titulo, acciones);
     const resumenNodo = elemento('p', 'resumen', 'Cargando el archivo…');
     resumenNodo.id = 'resumen';
     const metricas = elemento('div', 'metricas');
@@ -545,6 +548,20 @@ function construir() {
     const limpiar = elemento('button', '', 'Limpiar');
     limpiar.type = 'button';
     filtros.append(etiquetaBuscar, etiquetaEstado, etiquetaDesde, etiquetaHasta, limpiar);
+    barra.append(
+        marca(),
+        acciones,
+        resumenNodo,
+        bloque('Archivo', metricas),
+        bloque('Meses', meses),
+        bloque('Filtros', filtros)
+    );
+    const lienzo = elemento('section', 'lienzo');
+    const cabecera = elemento('header', 'cabecera');
+    cabecera.append(
+        elemento('h1', '', 'Consulta de modulaciones'),
+        elemento('p', '', 'La extracción sigue en el computador. El administrador completa aquí lo que no se recogió.')
+    );
     const trabajo = elemento('section', 'trabajo');
     const tabla = elemento('div', 'tabla-wrap');
     const table = document.createElement('table');
@@ -564,7 +581,8 @@ function construir() {
     const detalle = elemento('aside', 'detalle');
     detalle.id = 'detalle';
     trabajo.append(tabla, detalle);
-    pagina.append(cabecera, resumenNodo, metricas, meses, filtros, trabajo);
+    lienzo.append(cabecera, trabajo);
+    pagina.append(barra, lienzo);
     app.replaceChildren(pagina);
 
     buscar.addEventListener('input', () => {
