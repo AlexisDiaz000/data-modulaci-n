@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import '@fontsource-variable/space-grotesk';
 import './styles.css';
 
 const BUCKET = 'modulaciones-evidencias';
@@ -32,6 +33,31 @@ function elemento(etiqueta, clase, texto) {
     if (clase) nodo.className = clase;
     if (texto !== undefined) nodo.textContent = texto;
     return nodo;
+}
+
+function trazo(svg, etiqueta, atributos) {
+    const nodo = document.createElementNS('http://www.w3.org/2000/svg', etiqueta);
+    for (const [nombre, valor] of Object.entries(atributos)) nodo.setAttribute(nombre, valor);
+    svg.append(nodo);
+}
+
+function marca() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 48 48');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('marca-icono');
+    const comun = { fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'square', 'stroke-linejoin': 'miter' };
+    trazo(svg, 'path', { ...comun, d: 'M6 11h25v7h6l5 8v10h-5M11 36H6V11m25 7v18h-5m5-9h11' });
+    trazo(svg, 'path', { ...comun, d: 'M12 18h13M12 25h9' });
+    trazo(svg, 'circle', { ...comun, cx: '16', cy: '36', r: '4' });
+    trazo(svg, 'circle', { ...comun, cx: '32', cy: '36', r: '4' });
+    const caja = elemento('div', 'marca-caja');
+    caja.append(svg);
+    const nombres = elemento('div', 'marca-nombres');
+    nombres.append(elemento('p', 'wordmark', 'Logistics'), elemento('p', 'rubro', 'Control operativo'));
+    const bloque = elemento('div', 'marca');
+    bloque.append(caja, nombres);
+    return bloque;
 }
 
 function fechaLarga(iso) {
@@ -314,7 +340,7 @@ async function pintarDetalle() {
         dato(datos, 'Revisión', fila.ia_nota || textoRevision(fila.ia_estado));
         if (fila.fallo_descarga) dato(datos, 'Evidencia', 'La foto no se pudo descargar.');
         detalle.append(datos);
-        detalle.append(elemento('p', 'ayuda', 'Entra con la clave del auditor para completar este registro o añadir otro.'));
+        detalle.append(elemento('p', 'ayuda', 'Entra con la clave del administrador para completar este registro o añadir otro.'));
         if (fila.evidencia_ruta) await mostrarImagen(detalle, fila, token);
         return;
     }
@@ -427,8 +453,8 @@ function pintarSesion() {
     const clave = document.createElement('input');
     clave.type = 'password';
     clave.autocomplete = 'current-password';
-    clave.placeholder = 'Clave del auditor';
-    clave.setAttribute('aria-label', 'Clave del auditor');
+    clave.placeholder = 'Clave del administrador';
+    clave.setAttribute('aria-label', 'Clave del administrador');
     const entrar = elemento('button', 'primario', 'Entrar');
     entrar.type = 'button';
     const aviso = elemento('p', 'alerta', '');
@@ -443,7 +469,7 @@ function pintarSesion() {
         entrar.disabled = false;
         if (error || !data.session) {
             aviso.hidden = false;
-            aviso.textContent = 'La clave no abre la edición.';
+            aviso.textContent = 'La clave del administrador no abre la edición.';
             return;
         }
         estado.sesion = data.session;
@@ -476,9 +502,11 @@ function construir() {
     const pagina = elemento('main', 'pagina');
     const cabecera = elemento('header', 'cabecera');
     const titulo = document.createElement('div');
+    titulo.className = 'titulo';
     titulo.append(
+        marca(),
         elemento('h1', '', 'Consulta de modulaciones'),
-        elemento('p', '', 'La extracción sigue en el computador. El auditor completa aquí lo que no se recogió.')
+        elemento('p', '', 'La extracción sigue en el computador. El administrador completa aquí lo que no se recogió.')
     );
     const acciones = elemento('div', 'acceso');
     acciones.id = 'acciones';
