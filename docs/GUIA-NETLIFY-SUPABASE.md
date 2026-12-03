@@ -14,7 +14,7 @@ La aplicación vive en `web/` y lee solo la vista `consulta_modulaciones`.
 Las fotos salen del bucket privado `modulaciones-evidencias` mediante una URL
 firmada que caduca a los cinco minutos.
 
-Variables públicas de compilación:
+Variables públicas de compilación, guardadas en `web/.env.production`:
 
 ```env
 VITE_SUPABASE_URL=https://zxmlaupumlrdrgygnlma.supabase.co
