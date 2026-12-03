@@ -548,8 +548,15 @@ function construir() {
     const limpiar = elemento('button', '', 'Limpiar');
     limpiar.type = 'button';
     filtros.append(etiquetaBuscar, etiquetaEstado, etiquetaDesde, etiquetaHasta, limpiar);
+    const tema = elemento('button', 'tema', 'Modo claro');
+    tema.id = 'tema';
+    tema.type = 'button';
+    tema.addEventListener('click', () => {
+        aplicarTema(document.documentElement.dataset.tema === 'claro' ? 'oscuro' : 'claro');
+    });
     barra.append(
         marca(),
+        tema,
         acciones,
         resumenNodo,
         bloque('Archivo', metricas),
@@ -618,6 +625,21 @@ function construir() {
         pintar();
     });
     pintarSesion();
+    aplicarTema(document.documentElement.dataset.tema || 'oscuro');
+}
+
+function aplicarTema(tema) {
+    const claro = tema === 'claro';
+    document.documentElement.dataset.tema = claro ? 'claro' : 'oscuro';
+    try {
+        localStorage.setItem('consulta-tema', document.documentElement.dataset.tema);
+    } catch {
+        /* La preferencia se mantiene solo en esta visita. */
+    }
+    const boton = document.querySelector('#tema');
+    if (!boton) return;
+    boton.textContent = claro ? 'Modo noche' : 'Modo claro';
+    boton.setAttribute('aria-pressed', claro ? 'true' : 'false');
 }
 
 function mostrarError(mensaje) {

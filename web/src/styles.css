@@ -12,8 +12,43 @@
     --rojo: hsl(1 75% 64%);
     --rojo-suave: hsl(1 38% 16%);
     --suave: hsl(220 9% 72%);
+    --campo: hsl(224 20% 8%);
+    --cabeza: hsl(224 21% 12%);
+    --fila: hsl(22 32% 14%);
+    --fila-activa: hsl(22 48% 17%);
+    --foto: hsl(224 24% 6%);
+    --pista: hsl(224 15% 15% / 0.45);
+    --brillo: hsl(22 100% 54% / 0.22);
+    --barra: linear-gradient(160deg, hsl(12 29% 12%) 0%, hsl(224 26% 8%) 42%, hsl(224 27% 6%) 100%);
+    --barra-borde: hsl(24 38% 30% / 0.35);
     --radio: 0.875rem;
     color-scheme: dark;
+}
+
+[data-tema="claro"] {
+    --fondo: hsl(36 25% 96%);
+    --tinta: hsl(224 25% 11%);
+    --card: hsl(36 24% 99%);
+    --linea: hsl(30 13% 82%);
+    --naranja: hsl(22 96% 48%);
+    --naranja-tinta: hsl(0 0% 100%);
+    --verde: hsl(153 62% 28%);
+    --verde-suave: hsl(153 42% 90%);
+    --ambar: hsl(28 78% 32%);
+    --ambar-suave: hsl(38 85% 90%);
+    --rojo: hsl(1 72% 38%);
+    --rojo-suave: hsl(1 72% 94%);
+    --suave: hsl(224 12% 36%);
+    --campo: hsl(36 30% 99%);
+    --cabeza: hsl(34 22% 93%);
+    --fila: hsl(24 72% 94%);
+    --fila-activa: hsl(24 86% 88%);
+    --foto: hsl(34 24% 94%);
+    --pista: hsl(30 16% 86%);
+    --brillo: hsl(22 96% 48% / 0.16);
+    --barra: hsl(36 24% 99%);
+    --barra-borde: hsl(30 13% 82%);
+    color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -25,8 +60,8 @@ body {
     color: var(--tinta);
     background-color: var(--fondo);
     background-image:
-        radial-gradient(ellipse 55% 42% at 8% -8%, hsl(22 100% 54% / 0.22), transparent 62%),
-        linear-gradient(110deg, var(--fondo), var(--fondo) 64%, hsl(22 100% 54% / 0.04));
+        radial-gradient(ellipse 55% 42% at 8% -8%, var(--brillo), transparent 62%),
+        linear-gradient(110deg, var(--fondo), var(--fondo) 64%, var(--brillo));
     background-attachment: fixed;
     font: 400 0.9375rem/1.5 "Space Grotesk Variable", "Segoe UI", sans-serif;
     letter-spacing: -0.006em;
@@ -48,13 +83,13 @@ textarea:focus-visible {
     outline-offset: 2px;
 }
 
-::selection { background: hsl(22 100% 54% / 0.32); color: var(--tinta); }
+::selection { background: color-mix(in srgb, var(--naranja) 32%, transparent); color: var(--tinta); }
 
-* { scrollbar-color: hsl(22 100% 54% / 0.75) hsl(224 15% 15% / 0.45); }
+* { scrollbar-color: color-mix(in srgb, var(--naranja) 75%, transparent) var(--pista); }
 
 input, select, textarea { caret-color: var(--naranja); }
 
-select, input[type="date"], input[type="time"] { color-scheme: dark; }
+select, input[type="date"], input[type="time"] { color-scheme: inherit; }
 
 ::placeholder { color: var(--suave); opacity: 1; }
 
@@ -73,9 +108,9 @@ select, input[type="date"], input[type="time"] { color-scheme: dark; }
     height: calc(100vh - 1.5rem);
     overflow: auto;
     padding: 1rem 0.9rem 1.15rem;
-    border: 1px solid hsl(24 38% 30% / 0.35);
+    border: 1px solid var(--barra-borde);
     border-radius: 1.25rem;
-    background: linear-gradient(160deg, hsl(12 29% 12%) 0%, hsl(224 26% 8%) 42%, hsl(224 27% 6%) 100%);
+    background: var(--barra);
 }
 
 .lienzo {
@@ -186,13 +221,15 @@ h1 {
     gap: 0.4rem;
 }
 
-.acceso { margin-top: 0.9rem; }
+.acceso,
+.tema { margin-top: 0.9rem; }
 
 .metricas button,
 .meses button,
 .filtros button,
 .acceso button,
 .ficha-acciones button,
+.tema,
 .primario {
     width: 100%;
     min-height: 2.4rem;
@@ -208,14 +245,16 @@ h1 {
 .ficha-acciones button:only-child { grid-column: 1 / -1; }
 
 .ficha-acciones button,
-.acceso button { text-align: center; }
+.acceso button,
+.tema { text-align: center; }
 
 .metricas button:hover,
 .meses button:hover,
 .acceso button:hover,
 .ficha-acciones button:hover,
-.filtros button:hover {
-    border-color: hsl(22 100% 54% / 0.55);
+.filtros button:hover,
+.tema:hover {
+    border-color: color-mix(in srgb, var(--naranja) 55%, transparent);
 }
 
 .metricas button[aria-pressed="true"],
@@ -249,7 +288,7 @@ input, select, textarea {
     min-height: 2.4rem;
     border: 1px solid var(--linea);
     border-radius: var(--radio);
-    background: hsl(224 20% 8%);
+    background: var(--campo);
     padding: 0.35rem 0.65rem;
 }
 
@@ -302,7 +341,7 @@ th {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: hsl(224 21% 12%);
+    background: var(--cabeza);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.08em;
@@ -311,9 +350,9 @@ th {
 }
 
 tr { cursor: pointer; }
-tr[aria-selected="true"] { background: hsl(22 48% 17%); }
-tr:hover { background: hsl(22 32% 14%); }
-tr[aria-selected="true"]:hover { background: hsl(22 48% 17%); }
+tr[aria-selected="true"] { background: var(--fila-activa); }
+tr:hover { background: var(--fila); }
+tr[aria-selected="true"]:hover { background: var(--fila-activa); }
 
 .etiqueta {
     display: inline-block;
@@ -351,7 +390,7 @@ tr[aria-selected="true"]:hover { background: hsl(22 48% 17%); }
     object-fit: contain;
     margin-top: 0.85rem;
     border-radius: 0.75rem;
-    background: hsl(224 24% 6%);
+    background: var(--foto);
 }
 
 .ficha {
