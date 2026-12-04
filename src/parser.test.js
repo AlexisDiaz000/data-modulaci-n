@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { parsearModulacion, limpiarTexto, tienePalabraActivacion } = require('./parser');
+const { parsearModulacion, limpiarTexto, tienePalabraActivacion, esInformeDeModulacion, inicioDeLectura } = require('./parser');
 
 const ejemplo = `Buenas días
 MODULACION
@@ -48,6 +48,12 @@ assert.ok(!limpio.includes('/9j/'));
 assert.strictEqual(tienePalabraActivacion('MODULANDO una avería', ['modulación', 'modulacion', 'modulando']), true);
 assert.strictEqual(tienePalabraActivacion('Buenos días\n/9j/4AAQSkZJRgABAQAAAQABAAD/2wCE', ['modulacion']), false);
 assert.strictEqual(tienePalabraActivacion('hay una avería y la placa es ABC123', ['modulación', 'modulacion', 'modulando']), false);
+assert.strictEqual(esInformeDeModulacion('hay una avería y la placa es ABC123', ['modulacion']), false);
+assert.strictEqual(esInformeDeModulacion('hola equipo', ['modulacion']), false);
+assert.strictEqual(esInformeDeModulacion('8009000001\nCliente prueba devuelve 2 cajas\nABC123', ['modulacion']), true);
+assert.strictEqual(inicioDeLectura('2026-12-04', '2026-12-04', 14), '2026-11-20');
+assert.strictEqual(inicioDeLectura('2026-12-04', '2026-11-01', 14), '2026-11-01');
+assert.strictEqual(inicioDeLectura('2026-12-04', '', 14), '2026-11-20');
 
 const conNumero = parsearModulacion('Modulación\n8009061803\nSuper mu devuelve 4 sixpack por humedad\nWLB039');
 assert.strictEqual(conNumero.dt, '8009061803');

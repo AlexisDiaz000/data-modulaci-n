@@ -101,22 +101,31 @@ class SyncService {
         let evidencia = {};
         try {
             if (fila.ruta_imagen) {
-                if (!fs.existsSync(fila.ruta_imagen)) {
-                    throw new Error(`No existe la evidencia local: ${fila.ruta_imagen}`);
+                try {
+                    if (!fs.existsSync(fila.ruta_imagen)) {
+                        throw new Error(`No existe la evidencia local: ${fila.ruta_imagen}`);
+                    }
+                    evidencia = await comprimirArchivo(fila.ruta_imagen, { fecha: fila.fecha });
+                    exigirSinError(
+                        await this.cliente.storage.from(BUCKET).upload(
+                            evidencia.ruta,
+                            evidencia.buffer,
+                            {
+                                contentType: evidencia.mime,
+                                cacheControl: '31536000',
+                                upsert: true
+                            }
+                        ),
+                        'No se pudo subir la evidencia'
+                    );
+                } catch (errorImagen) {
+                    const detalle = detalleError(errorImagen);
+                    const ilegible = /unsupported image format|Formato de evidencia no admitido|La evidencia está vacía/i.test(detalle);
+                    if (!ilegible) throw errorImagen;
+                    console.log(`Registro #${fila.id}: la imagen no se pudo convertir. Se sube el registro sin foto.`);
+                    evidencia = {};
+                    fila = { ...fila, sin_imagen: 1, fallo_descarga: 1, completo: 0 };
                 }
-                evidencia = await comprimirArchivo(fila.ruta_imagen, { fecha: fila.fecha });
-                exigirSinError(
-                    await this.cliente.storage.from(BUCKET).upload(
-                        evidencia.ruta,
-                        evidencia.buffer,
-                        {
-                            contentType: evidencia.mime,
-                            cacheControl: '31536000',
-                            upsert: true
-                        }
-                    ),
-                    'No se pudo subir la evidencia'
-                );
             }
             const payload = mapearModulacion(fila, evidencia);
             exigirSinError(

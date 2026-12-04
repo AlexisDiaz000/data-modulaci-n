@@ -256,6 +256,15 @@ app.post('/api/ia/pendientes', async (req, res) => {
     res.json(resultado);
 });
 
+app.post('/api/recoleccion/diagnostico', async (req, res) => {
+    try {
+        const informe = await whatsapp.diagnosticar(req.body?.desde);
+        res.json(informe);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
 app.post('/api/recoleccion', (req, res) => {
     whatsapp.recolectarFaltante()
         .then((jornada) => res.json(jornada))

@@ -265,6 +265,37 @@ button.primario {
     color: var(--naranja-tinta);
 }
 
+button.peligro {
+    width: 100%;
+    min-height: 2.4rem;
+    border: 1px solid color-mix(in srgb, var(--rojo) 45%, var(--linea));
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--rojo);
+}
+
+.ficha > button.peligro { margin-top: 0.35rem; }
+
+button.peligro:hover { background: var(--rojo-suave); }
+
+.confirmacion {
+    width: min(26rem, calc(100vw - 2rem));
+    border: 1px solid var(--linea);
+    border-radius: 1.25rem;
+    background: var(--card);
+    color: var(--tinta);
+    padding: 1.25rem;
+}
+
+.confirmacion::backdrop { background: hsl(224 30% 7% / 0.62); }
+
+.confirmacion h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+
+.confirmacion .referencia {
+    margin: 0.8rem 0;
+    font-variant-numeric: tabular-nums;
+}
+
 .acceso .alerta { margin: 0; }
 
 .aviso { margin: 0; color: var(--verde); }

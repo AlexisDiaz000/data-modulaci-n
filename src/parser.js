@@ -239,4 +239,30 @@ function tienePalabraActivacion(texto, palabras) {
     });
 }
 
-module.exports = { parsearModulacion, fusionarCampos, limpiarTexto, tienePalabraActivacion, normalizarPlaca };
+function esInformeDeModulacion(texto, palabras) {
+    if (tienePalabraActivacion(texto, palabras)) return true;
+    const parseado = parsearModulacion(texto);
+    if (parseado.dt) return true;
+    return Boolean(parseado.placa && (parseado.cliente || parseado.novedad || parseado.cantidad));
+}
+
+function inicioDeLectura(hoy, ultima, dias = 14) {
+    const ventana = Math.min(180, Math.max(1, Number(dias) || 14));
+    const [anio, mes, dia] = String(hoy || '').split('-').map(Number);
+    if (!anio || !mes || !dia) return String(ultima || '');
+    const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+    fecha.setUTCDate(fecha.getUTCDate() - ventana);
+    const limite = fecha.toISOString().slice(0, 10);
+    if (!ultima) return limite;
+    return ultima < limite ? ultima : limite;
+}
+
+module.exports = {
+    parsearModulacion,
+    fusionarCampos,
+    limpiarTexto,
+    tienePalabraActivacion,
+    esInformeDeModulacion,
+    inicioDeLectura,
+    normalizarPlaca
+};

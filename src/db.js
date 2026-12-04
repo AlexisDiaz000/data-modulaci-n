@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
 const config = require('./config');
-const { limpiarTexto, tienePalabraActivacion, parsearModulacion, normalizarPlaca } = require('./parser');
+const { limpiarTexto, esInformeDeModulacion, parsearModulacion, normalizarPlaca } = require('./parser');
 
 const ARCHIVO_DB = path.join(__dirname, '..', 'data', 'modulaciones.sqlite');
 const CARPETA_EVIDENCIAS = path.join(__dirname, '..', 'archivo-modulaciones');
@@ -122,7 +122,7 @@ function limpiarTextosGuardados() {
     let cambios = 0;
     for (const fila of actuales) {
         const texto = limpiarTexto(fila.texto_completo);
-        if (!tienePalabraActivacion(texto, palabras)) {
+        if (!esInformeDeModulacion(texto, palabras)) {
             encolarEliminacion(fila);
             db.run('DELETE FROM modulaciones WHERE id = ?', [fila.id]);
             cambios += 1;
@@ -459,6 +459,41 @@ function ultimaFecha() {
     return fila?.fecha || '';
 }
 
+function fechaBogota(fecha = new Date()) {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Bogota',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(fecha);
+}
+
+function restarDiasIso(iso, dias) {
+    const [anio, mes, dia] = String(iso).split('-').map(Number);
+    const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+    fecha.setUTCDate(fecha.getUTCDate() - dias);
+    return fecha.toISOString().slice(0, 10);
+}
+
+function recientes(dias = 14) {
+    const hoy = fechaBogota();
+    const desde = restarDiasIso(hoy, dias - 1);
+    const conteos = filas(
+        `SELECT fecha, COUNT(*) AS n
+         FROM modulaciones
+         WHERE fecha >= ? AND fecha <= ?
+         GROUP BY fecha`,
+        [desde, hoy]
+    );
+    const mapa = new Map(conteos.map((fila) => [fila.fecha, fila.n]));
+    const lista = [];
+    for (let i = dias - 1; i >= 0; i -= 1) {
+        const fecha = restarDiasIso(hoy, i);
+        lista.push({ fecha, n: mapa.get(fecha) || 0 });
+    }
+    return lista;
+}
+
 function conteoPorMes() {
     return filas(`
         SELECT substr(fecha, 1, 7) AS mes, COUNT(*) AS n
@@ -493,6 +528,7 @@ function resumen() {
         iaRevisadas: iaOrganizadas + iaManual,
         iaSinRevisar,
         ultimaFecha: ultimaFecha(),
+        recientes: recientes(),
         porMes: conteoPorMes()
     };
 }

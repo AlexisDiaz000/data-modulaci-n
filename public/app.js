@@ -199,15 +199,19 @@ function pintarCobertura(resumen, whatsapp) {
     const boton = $('btn-recolectar');
     const corriendo = Boolean(whatsapp.jornada?.corriendo);
     const conectado = whatsapp.fase === 'conectado';
+    const huecos = (resumen.recientes || []).filter((dia) => dia.n === 0);
     if (!ultima) {
         titulo.textContent = 'Todavía no hay registros archivados.';
         detalle.textContent = 'Recolectar lee el grupo principal y guarda las modulaciones hasta hoy.';
+    } else if (huecos.length) {
+        titulo.textContent = `El día más nuevo es ${fechaLarga(ultima)}, y hay días sin registros.`;
+        detalle.textContent = `Sin registros: ${huecos.map((dia) => fechaLarga(dia.fecha)).join(', ')}. Recolectar vuelve a leer los últimos 14 días.`;
     } else if (hoy && ultima < hoy) {
         titulo.textContent = `El archivo llega al ${fechaLarga(ultima)}.`;
         detalle.textContent = `No hay registros del ${fechaLarga(diaSiguiente(ultima))} al ${fechaLarga(hoy)}.`;
     } else {
         titulo.textContent = hoy ? `El archivo incluye hoy, ${fechaLarga(hoy)}.` : 'El archivo está al día.';
-        detalle.textContent = 'Puedes volver a leer hoy por si llegó algo mientras WhatsApp estaba cerrado.';
+        detalle.textContent = 'Puedes volver a leer los últimos 14 días por si llegó algo mientras WhatsApp estaba cerrado.';
     }
     if (whatsapp.fase === 'iniciando' || whatsapp.fase === 'autenticando') {
         detalle.textContent = `${detalle.textContent} WhatsApp se está abriendo; el botón se activa al conectar.`;
@@ -217,7 +221,7 @@ function pintarCobertura(resumen, whatsapp) {
     boton.disabled = !conectado || corriendo;
     boton.textContent = corriendo
         ? 'Recolectando…'
-        : (ultima && hoy && ultima < hoy ? 'Recolectar lo que falta' : 'Volver a leer hoy');
+        : (huecos.length || (ultima && hoy && ultima < hoy) ? 'Recolectar lo que falta' : 'Volver a leer los últimos días');
 }
 
 function pintarMeses(lista, hoy) {

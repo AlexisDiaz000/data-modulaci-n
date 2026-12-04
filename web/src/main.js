@@ -151,48 +151,6 @@ function pintarEtiqueta(valor, tipo) {
     return elemento('span', `etiqueta ${tipo || ''}`.trim(), valor);
 }
 
-function pintarMetricas() {
-    const caja = document.querySelector('#metricas');
-    const pendientes = estado.filas.filter((fila) => fila.estado !== 'confirmada').length;
-    const sinImagen = estado.filas.filter((fila) => !fila.evidencia_ruta).length;
-    const vacios = estado.filas.filter(tieneVacio).length;
-    const opciones = [
-        ['todos', `${estado.filas.length} registros`, !estado.filtroEstado && !estado.soloSinImagen && !estado.soloVacios],
-        ['pendientes', `${pendientes} pendientes`, estado.filtroEstado === 'pendiente'],
-        ['imagen', `${sinImagen} sin imagen`, estado.soloSinImagen],
-        ['vacios', `${vacios} con vacíos`, estado.soloVacios]
-    ];
-    caja.replaceChildren();
-    for (const [clave, textoMetrica, activo] of opciones) {
-        const boton = elemento('button', '', textoMetrica);
-        boton.type = 'button';
-        boton.setAttribute('aria-pressed', activo ? 'true' : 'false');
-        boton.addEventListener('click', () => {
-            if (clave === 'todos') {
-                estado.filtroEstado = '';
-                estado.soloSinImagen = false;
-                estado.soloVacios = false;
-            } else if (clave === 'pendientes') {
-                estado.filtroEstado = estado.filtroEstado === 'pendiente' ? '' : 'pendiente';
-                estado.soloSinImagen = false;
-                estado.soloVacios = false;
-            } else if (clave === 'imagen') {
-                estado.soloSinImagen = !estado.soloSinImagen;
-                estado.filtroEstado = '';
-                estado.soloVacios = false;
-            } else {
-                estado.soloVacios = !estado.soloVacios;
-                estado.filtroEstado = '';
-                estado.soloSinImagen = false;
-            }
-            const selector = document.querySelector('#estado');
-            if (selector) selector.value = estado.filtroEstado;
-            pintar();
-        });
-        caja.append(boton);
-    }
-}
-
 function pintarMeses() {
     const conteo = new Map();
     for (const fila of estado.filas) {
@@ -406,6 +364,12 @@ async function pintarDetalle() {
         acciones.append(cancelar);
     }
     formulario.append(acciones, previa);
+    if (fila) {
+        const quitarBoton = elemento('button', 'peligro', 'Quitar de la consulta');
+        quitarBoton.type = 'button';
+        quitarBoton.addEventListener('click', () => quitar(fila));
+        formulario.append(quitarBoton);
+    }
     detalle.append(formulario);
     if (estado.creando) fecha.focus();
     if (fila?.evidencia_ruta) await mostrarImagen(detalle, fila, token);
@@ -487,7 +451,6 @@ function pintarSesion() {
 function pintar() {
     const lista = visibles();
     document.querySelector('#resumen').textContent = cobertura(estado.filas);
-    pintarMetricas();
     pintarMeses();
     pintarTabla(lista);
     const clave = claveDetalle();
@@ -516,9 +479,6 @@ function construir() {
     acciones.id = 'acciones';
     const resumenNodo = elemento('p', 'resumen', 'Cargando el archivo…');
     resumenNodo.id = 'resumen';
-    const metricas = elemento('div', 'metricas');
-    metricas.id = 'metricas';
-    metricas.setAttribute('aria-label', 'Filtros del archivo');
     const meses = elemento('nav', 'meses');
     meses.id = 'meses';
     meses.setAttribute('aria-label', 'Meses archivados');
@@ -559,7 +519,6 @@ function construir() {
         tema,
         acciones,
         resumenNodo,
-        bloque('Archivo', metricas),
         bloque('Meses', meses),
         bloque('Filtros', filtros)
     );
@@ -626,6 +585,7 @@ function construir() {
     });
     pintarSesion();
     aplicarTema(document.documentElement.dataset.tema || 'oscuro');
+    if (!document.querySelector('#confirmar-quitar')) document.body.append(dialogoQuitar());
 }
 
 function aplicarTema(tema) {
@@ -753,6 +713,76 @@ function camposCambiados(base, registro, fotoNueva) {
     if (horaCorta(base.hora) !== registro.hora || texto(base.fecha) !== registro.fecha) previos.add('fecha_hora');
     if (fotoNueva) previos.add('evidencia');
     return [...previos];
+}
+
+function dialogoQuitar() {
+    const dialogo = document.createElement('dialog');
+    dialogo.id = 'confirmar-quitar';
+    dialogo.className = 'confirmacion';
+    dialogo.append(
+        elemento('h2', '', 'Quitar esta modulación'),
+        elemento('p', 'ayuda', 'Deja de verse en la consulta. Si el recolector sincroniza de nuevo este mensaje, no vuelve a publicarla.')
+    );
+    const referencia = elemento('p', 'referencia', '');
+    referencia.id = 'confirmar-referencia';
+    const error = elemento('p', 'alerta', '');
+    error.id = 'confirmar-error';
+    error.hidden = true;
+    const acciones = elemento('div', 'ficha-acciones');
+    const cancelar = elemento('button', '', 'Cancelar');
+    cancelar.type = 'button';
+    cancelar.dataset.cancelar = '1';
+    const confirmar = elemento('button', 'peligro', 'Quitar');
+    confirmar.type = 'button';
+    confirmar.dataset.confirmar = '1';
+    acciones.append(cancelar, confirmar);
+    dialogo.append(referencia, error, acciones);
+    return dialogo;
+}
+
+function pedirQuitar(fila) {
+    const dialogo = document.querySelector('#confirmar-quitar');
+    const referencia = dialogo.querySelector('#confirmar-referencia');
+    const error = dialogo.querySelector('#confirmar-error');
+    referencia.textContent = [fechaLarga(fila.fecha), fila.dt || 'Sin DT', fila.placa || 'sin placa'].filter(Boolean).join(' · ');
+    error.hidden = true;
+    dialogo.showModal();
+    return new Promise((resolve) => {
+        let cerrado = false;
+        const terminar = (valor) => {
+            if (cerrado) return;
+            cerrado = true;
+            dialogo.close();
+            resolve(valor);
+        };
+        dialogo.querySelector('[data-cancelar]').onclick = () => terminar(false);
+        dialogo.querySelector('[data-confirmar]').onclick = () => terminar(true);
+        dialogo.oncancel = (evento) => {
+            evento.preventDefault();
+            terminar(false);
+        };
+    });
+}
+
+async function quitar(fila) {
+    if (!fila || estado.guardando) return;
+    const aceptar = await pedirQuitar(fila);
+    if (!aceptar) return;
+    estado.guardando = true;
+    const { error } = await estado.cliente.from('modulaciones').update({ descartada: true }).eq('id', fila.id);
+    estado.guardando = false;
+    if (error) {
+        estado.aviso = 'No se pudo quitar esta modulación.';
+        estado.forzarDetalle = true;
+        pintar();
+        return;
+    }
+    estado.filas = estado.filas.filter((item) => item.id !== fila.id);
+    estado.seleccion = estado.filas[0]?.id || null;
+    estado.creando = false;
+    estado.aviso = '';
+    estado.forzarDetalle = true;
+    pintar();
 }
 
 async function guardar(fila) {

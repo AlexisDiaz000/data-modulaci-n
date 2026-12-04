@@ -9,7 +9,7 @@ const config = require('./config');
 const db = require('./db');
 const { ConnectionManager } = require('./connection-manager');
 const { NetworkProxy, modosConexion, esErrorDeRed } = require('./network-proxy');
-const { parsearModulacion, limpiarTexto, tienePalabraActivacion } = require('./parser');
+const { parsearModulacion, limpiarTexto, tienePalabraActivacion, esInformeDeModulacion, inicioDeLectura } = require('./parser');
 const { revisarModulacion, estadoClave } = require('./ai');
 
 const ZONA = 'America/Bogota';
@@ -97,7 +97,7 @@ function textoDelMensaje(message) {
 }
 
 function pareceReporte(texto, palabras) {
-    return tienePalabraActivacion(texto, palabras);
+    return esInformeDeModulacion(texto, palabras);
 }
 
 function esCandidato(grupoId, message) {
@@ -519,6 +519,93 @@ async function rescatar(dias) {
     return { ...estado.rescate };
 }
 
+async function diagnosticar(desdePedido) {
+    if (rescateEnCurso) throw new Error('Ya hay una recolección en curso.');
+    if (!client || estado.fase !== 'conectado') {
+        throw new Error('Conecta WhatsApp antes de revisar la extracción.');
+    }
+    const cfg = config.leer();
+    if (!cfg.grupoOrigenId) throw new Error('Elige primero el grupo principal en Ajustes.');
+    const hoy = fechaHoy();
+    const desde = /^\d{4}-\d{2}-\d{2}$/.test(desdePedido || '')
+        ? desdePedido
+        : inicioDeLectura(hoy, db.ultimaFecha(), 14);
+    if (desde > hoy) throw new Error('La fecha inicial es posterior a hoy.');
+
+    let resultado = null;
+    rescateEnCurso = (async () => {
+        const chat = await client.getChatById(cfg.grupoOrigenId);
+        let masAntiguo = 'sin fecha';
+        const mensajes = await leerHistorial(chat, desde, (cantidad, fechaAntigua) => {
+            masAntiguo = fechaAntigua;
+            estado.jornada = {
+                corriendo: true,
+                cargadas: 0,
+                enviadas: 0,
+                yaEstaban: 0,
+                sinPalabra: 0,
+                fallidas: 0,
+                nota: `Revisando ${cantidad} mensajes. El más antiguo es ${fechaAntigua}.`
+            };
+        });
+        const dias = new Map();
+        const asegurar = (fecha) => {
+            if (!dias.has(fecha)) {
+                dias.set(fecha, {
+                    fecha,
+                    mensajes: 0,
+                    guardados: 0,
+                    conPalabra: 0,
+                    conDtSinPalabra: 0,
+                    conPlacaSinPalabra: 0,
+                    otros: 0
+                });
+            }
+            return dias.get(fecha);
+        };
+        for (const mensaje of mensajes) {
+            const fecha = partirFecha(mensaje.timestamp).fecha;
+            if (fecha < desde || fecha > hoy) continue;
+            const cubo = asegurar(fecha);
+            cubo.mensajes += 1;
+            const texto = textoDelMensaje(mensaje);
+            const id = normalizarId(mensaje);
+            if (id && db.existe(id)) cubo.guardados += 1;
+            if (tienePalabraActivacion(texto, cfg.palabrasClave)) cubo.conPalabra += 1;
+            else {
+                const parseado = parsearModulacion(texto);
+                if (parseado.dt) cubo.conDtSinPalabra += 1;
+                else if (parseado.placa && (parseado.cliente || parseado.novedad || parseado.cantidad)) cubo.conPlacaSinPalabra += 1;
+                else cubo.otros += 1;
+            }
+        }
+        resultado = {
+            desde,
+            hasta: hoy,
+            leidos: mensajes.length,
+            masAntiguo,
+            cubrioElInicio: masAntiguo < desde,
+            dias: [...dias.values()].sort((a, b) => a.fecha.localeCompare(b.fecha))
+        };
+        estado.jornada = {
+            corriendo: false,
+            cargadas: 0,
+            enviadas: 0,
+            yaEstaban: 0,
+            sinPalabra: 0,
+            fallidas: 0,
+            nota: `Revisión lista. El historial cargado llega a ${masAntiguo}.`
+        };
+    })();
+
+    try {
+        await rescateEnCurso;
+        return resultado;
+    } finally {
+        rescateEnCurso = null;
+    }
+}
+
 function yaEnviado(valor) {
     return valor === 'enviado' || valor === 'enviado-texto';
 }
@@ -537,7 +624,7 @@ async function leerHistorial(chat, desde, anotar) {
     let limite = 200;
     let mensajes = [];
     let sinAvance = 0;
-    while (sinAvance < 3 && limite <= 8000) {
+    while (sinAvance < 3 && limite <= 12000) {
         const lote = await chat.fetchMessages({ limit: limite });
         const antiguos = lote.map((m) => m.timestamp || 0).filter(Boolean);
         const menor = antiguos.length ? Math.min(...antiguos) : corte;
@@ -564,8 +651,7 @@ async function recolectarFaltante() {
     const cfg = config.leer();
     if (!cfg.grupoOrigenId) throw new Error('Elige primero el grupo principal en Ajustes.');
     const hoy = fechaHoy();
-    const ultima = db.ultimaFecha();
-    const desde = ultima || hoy;
+    const desde = inicioDeLectura(hoy, db.ultimaFecha(), 14);
     estado.jornada = {
         corriendo: true,
         cargadas: 0,
@@ -583,6 +669,7 @@ async function recolectarFaltante() {
             });
             let nuevas = 0;
             let yaEstaban = 0;
+            let omitidos = 0;
             for (const mensaje of mensajes) {
                 const fecha = partirFecha(mensaje.timestamp).fecha;
                 if (fecha < desde || fecha > hoy) continue;
@@ -590,15 +677,15 @@ async function recolectarFaltante() {
                     const resultado = await encolar(() => procesar(mensaje, 'rescate'));
                     if (resultado?.motivo === 'guardado') nuevas += 1;
                     else if (resultado?.motivo === 'duplicado') yaEstaban += 1;
+                    else omitidos += 1;
                 } catch (error) {
                     estado.jornada.fallidas += 1;
                 }
             }
             estado.jornada.cargadas = nuevas;
             estado.jornada.yaEstaban = yaEstaban;
-            estado.jornada.nota = nuevas
-                ? `Listo. Entraron ${nuevas} modulaciones nuevas. ${yaEstaban} ya estaban guardadas.`
-                : `Listo. No había modulaciones nuevas entre ${desde} y ${hoy}. ${yaEstaban} ya estaban guardadas.`;
+            estado.jornada.sinPalabra = omitidos;
+            estado.jornada.nota = `Listo. Desde ${desde}: ${nuevas} nuevas, ${yaEstaban} ya estaban y ${omitidos} mensajes no tenían forma de modulación.`;
         } catch (error) {
             estado.jornada.nota = error.message;
         } finally {
@@ -727,6 +814,7 @@ module.exports = {
     rescatar,
     reenviarDia,
     recolectarFaltante,
+    diagnosticar,
     publicarAviso,
     encolar
 };

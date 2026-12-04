@@ -16,7 +16,7 @@ Usa una sola copia del bot. Para apagarlo, vuelve a la terminal y presiona `Ctrl
 ## Operación normal
 
 1. Confirma que la pantalla diga **Conectado**.
-2. Usa **Recolectar lo que falta** para leer desde la última fecha archivada hasta hoy.
+2. Usa **Recolectar lo que falta** para volver a leer al menos los últimos 14 días. Un día ya archivado no tapa los días anteriores que quedaron vacíos.
 3. Revisa las filas pendientes y el estado de la IA.
 4. Usa **Otras acciones** solo para rescates, exportaciones o reenvíos por rango.
 

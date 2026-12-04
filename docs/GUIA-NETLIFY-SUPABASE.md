@@ -6,8 +6,9 @@ La consulta se publica en Vercel y se abre sin iniciar sesión. Quien tenga el
 enlace puede ver fechas, DT, placas, clientes, novedades, estados y evidencias.
 Esa apertura fue una decisión explícita.
 
-Completar vacíos, añadir una modulación o subir una foto exige la clave del
-administrador. Una visita anónima sigue sin poder crear, editar ni borrar. Las tablas
+Completar vacíos, añadir una modulación, subir una foto o quitar una modulación
+de la consulta exige la clave del administrador. Una visita anónima sigue sin
+poder crear, editar ni borrar. Las tablas
 internas, los identificadores de WhatsApp y la clave secreta del recolector
 siguen fuera del navegador. La clave del administrador no es esa clave secreta.
 
@@ -29,10 +30,10 @@ Nunca se configura `SUPABASE_SECRET_KEY`, `service_role` ni una clave
 
 ## Edición del administrador
 
-Los contadores de registros, pendientes, sin imagen y con vacíos filtran la
-tabla. En el detalle, el administrador corrige fecha, hora, DT, placa, cliente,
+En el detalle, el administrador corrige fecha, hora, DT, placa, cliente,
 cantidad, novedad, estado, revisión y nota, y puede adjuntar una foto. También
-puede añadir una modulación que el recolector no trajo.
+puede añadir una modulación que el recolector no trajo, o quitar de la consulta
+una que no corresponde. Esa baja no la vuelve a publicar la sincronización.
 
 Esas correcciones quedan marcadas. Cuando el computador vuelve a sincronizar
 el mismo mensaje de WhatsApp, conserva los campos que el administrador ya llenó.

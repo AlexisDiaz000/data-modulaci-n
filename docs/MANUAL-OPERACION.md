@@ -27,7 +27,7 @@ La pantalla indica la última fecha archivada.
 3. Espera el mensaje final.
 4. Comprueba el mes actual y las filas nuevas.
 
-La operación lee desde la última fecha guardada hasta hoy. Los `message_id` evitan duplicados.
+La operación vuelve a leer al menos los últimos 14 días. Si el archivo está más atrasado, empieza en la fecha más antigua guardada. Un día con registros no oculta los días anteriores que quedaron vacíos. También entra un mensaje sin la palabra «modulación» cuando trae un DT o una placa junto con cliente, novedad o cantidad. Los `message_id` evitan duplicados.
 
 ## Reiniciar WhatsApp
 
